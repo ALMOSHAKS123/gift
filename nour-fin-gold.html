@@ -132,7 +132,7 @@ body{
   opacity:0; pointer-events:none; white-space:nowrap;
   transition:opacity .9s ease, transform .9s cubic-bezier(.3,1.5,.5,1);
 }
-#heartText.on{opacity:1; transform:translate(-50%,-50%) scale(1); pointer-events:auto; cursor:pointer; -webkit-tap-highlight-color:transparent; z-index:30}
+#heartText.on{opacity:1; transform:translate(-50%,-50%) scale(1); z-index:30}
 #heartText .txt{
   background:linear-gradient(100deg,#e2a94f 0%,#e2a94f 38%,#fff8e8 50%,#e2a94f 62%,#e2a94f 100%);
   background-size:260% 100%; background-position:200% 0;
@@ -577,18 +577,7 @@ camInput.accept = "image/*";
 camInput.setAttribute("capture", "user");   // كاميرا قدام من غير رسالة صلاحية
 camInput.style.display = "none";
 document.body.appendChild(camInput);
-function tapCamera(){
-  // بنفتح كاميرا الموبايل نفسها: مفيش رسالة "السماح" خالص
-  let opened = false;
-  const onVis = () => { if (document.visibilityState === "hidden") opened = true; };
-  document.addEventListener("visibilitychange", onVis);
-  try { camInput.click(); } catch(e){}
-  setTimeout(() => {
-    document.removeEventListener("visibilitychange", onVis);
-    if (!opened && document.visibilityState === "visible") openCamera();
-  }, 1400);
-}
-$("#heartText").addEventListener("click", (e) => { e.preventDefault(); tapCamera(); });
+/* الكاميرا اتلغت */
 /* ---------- كاميرا لما تدوس على "بحبك" ---------- */
 const camView = $("#camView"), camVideo = $("#camVideo");
 let camStream = null;
