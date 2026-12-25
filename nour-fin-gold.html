@@ -582,19 +582,70 @@ $("#heartText").addEventListener("click", (e) => { e.preventDefault(); openCamer
 const camView = $("#camView"), camVideo = $("#camVideo");
 let camStream = null;
 
-async function openCamera(){
-  try{
-    try{
-      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: "user" } }, audio: false });
-    }catch(e1){
-      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
-    }
-    camVideo.srcObject = camStream;
-    camView.classList.add("on");
-    await camVideo.play().catch(()=>{});
-  }catch(err){
-    try { camInput.click(); } catch(e){}
+function stopStream(st){ if (st) st.getTracks().forEach(t => t.stop()); }
+
+function isFrontStream(st){
+  const t = st.getVideoTracks()[0];
+  if (!t) return false;
+  let stt = {};
+  try { stt = t.getSettings ? t.getSettings() : {}; } catch(e){}
+  if (stt.facingMode) return stt.facingMode === "user";
+  return /front|user|selfie|أمام/i.test(t.label || "");
+}
+
+async function grabFront(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+
+  // ١) الكاميرا الأمامية إجباري
+  const tries = [
+    { video: { facingMode: { exact: "user" } }, audio: false },
+    { video: { facingMode: "user" }, audio: false }
+  ];
+  for (const c of tries){
+    try {
+      const st = await navigator.mediaDevices.getUserMedia(c);
+      if (isFrontStream(st)) return st;
+      stopStream(st);
+    } catch(e){}
   }
+
+  // ٢) دوّر على كاميرا قدام بالاسم
+  try {
+    const tmp = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    let devices = [];
+    try { devices = await navigator.mediaDevices.enumerateDevices(); } catch(e){}
+    stopStream(tmp);
+
+    const cams = devices.filter(d => d.kind === "videoinput");
+    const ordered = cams.filter(d => /front|user|selfie|أمام/i.test(d.label || ""))
+                        .concat(cams.filter(d => !/front|user|selfie|أمام/i.test(d.label || "")));
+
+    for (const d of ordered){
+      try {
+        const st = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: d.deviceId } }, audio: false });
+        if (isFrontStream(st)) return st;
+        stopStream(st);
+      } catch(e){}
+    }
+  } catch(e){}
+
+  return null;
+}
+
+async function openCamera(){
+  let st = null;
+  try { st = await grabFront(); } catch(e){ st = null; }
+
+  if (!st){
+    // آخر حل: كاميرا الموبايل نفسها
+    try { camInput.click(); } catch(e){}
+    return;
+  }
+
+  camStream = st;
+  camVideo.srcObject = st;
+  camView.classList.add("on");
+  try { await camVideo.play(); } catch(e){}
 }
 function closeCamera(){
   camView.classList.remove("on");
